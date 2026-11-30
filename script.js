@@ -6,6 +6,26 @@ const games = [
     { title: 'Зона. Таємниці Чорнобиля', minPlayers: 1, maxPlayers: 4 },
     { title: 'Кодові імена: Гра слів', minPlayers: 2, maxPlayers: 8 },
     { title: 'Острів котів', minPlayers: 1, maxPlayers: 4 }];
+const gamesListContainer = document.querySelector('#games-list');
+const gamesAllList = document.querySelectorAll('.game-card');
+gamesAllList.forEach((game) => game.remove());
+// рендер списку ігор: очищає контейнер, створює картку для кожної гри з масиву і оновлює лічильник
+function renderGames(games) {
+    gamesListContainer.innerHTML = '';
+    games.forEach(game => {
+        const card = document.createElement('article');
+        const title = document.createElement('h3');
+        const p = document.createElement('p');
+        title.textContent = game.title;
+        p.textContent = `${game.minPlayers}–${game.maxPlayers} гравців`;
+        card.append(title, p);
+        card.dataset.players = `${game.minPlayers}-${game.maxPlayers}`;
+        if (fitsPlayers(game, 4)) card.classList.add('fits');
+        gamesListContainer.append(card);
+    });
+    const gamesCount = document.querySelector('#games-count');
+    gamesCount.textContent = `Ігор у списку: ${games.length}`;
+}
 // Перевірка на те: чи гра розрахована на n гравців. True, якщо n у діапазоні min-max
 const fitsPlayers = (game, n) => n >= game.minPlayers && n <= game.maxPlayers;
 // Проходить по всіх іграх, виводить, які підходять для n гравців, а які ні. Також повертає кількість ігор, що підходять
@@ -30,3 +50,4 @@ showGames(4);
 showGames(8);
 showGames(16);
 console.log('Аліас на 3 гравців?', fitsPlayers(games[0], 3));
+renderGames(games);
