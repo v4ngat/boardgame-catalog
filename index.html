@@ -32,9 +32,48 @@
             </div>
             <div>
                 <label for="players-count">Кількість гравців:</label>
-                <input type="number" id="players-count" name="players" min="1" max="10">
+                <select id="players-count" name="players">
+                <option value="">Будь-яка</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="8">8</option>
+            </select>
             </div>
             <button type="submit">Застосувати</button>
+        </form>
+    </section>
+    <section id="add-game" class="catalog-section">
+        <h2>Додати гру</h2>
+        <form id="add-game-form" class="filters-form" action="#" method="post">
+            <div>
+                <label for="game-title">Назва:</label>
+                <input type="text" id="game-title" name="title" required>
+            </div>
+            <div>
+                <label for="game-min-players">Мін. гравців:</label>
+                <input type="number" id="game-min-players" name="minPlayers" min="1" max="20" required>
+            </div>
+            <div>
+                <label for="game-max-players">Макс. гравців:</label>
+                <input type="number" id="game-max-players" name="maxPlayers" min="1" max="20" required>
+            </div>
+            <div>
+                <label for="game-genre">Жанр:</label>
+                <select id="game-genre" name="genre" required>
+                    <option value="">Оберіть жанр</option>
+                    <option value="Сімейна">Сімейна</option>
+                    <option value="Дитяча">Дитяча</option>
+                    <option value="Пригодницька">Пригодницька</option>
+                    <option value="Для вечірок">Для вечірок</option>
+                    <option value="Стратегія">Стратегія</option>
+                </select>
+            </div>
+            <button type="submit">Додати</button>
+            <p id="form-error" class="error-text"></p>
         </form>
     </section>
 <section id="games" class="catalog-section">
