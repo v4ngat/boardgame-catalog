@@ -9,22 +9,29 @@ const games = [
 const gamesListContainer = document.querySelector('#games-list');
 const gamesAllList = document.querySelectorAll('.game-card');
 gamesAllList.forEach((game) => game.remove());
-// рендер списку ігор: очищає контейнер, створює картку для кожної гри з масиву і оновлює лічильник
-function renderGames(games) {
-    gamesListContainer.innerHTML = '';
+// рендер локальних ігор та ігор, отриманих через API
+function renderGames(games, container = gamesListContainer,
+                     gamesCount = document.querySelector('#games-count')) {
+    container.innerHTML = '';
     games.forEach(game => {
         const card = document.createElement('article');
         card.classList.add('game-card');
         const title = document.createElement('h3');
         const p = document.createElement('p');
         title.textContent = game.title;
-        p.textContent = `${game.minPlayers}–${game.maxPlayers} гравців · ${game.genre}`;
+
+        if (typeof game.completed === 'boolean') {
+            p.textContent = game.completed ? 'Вже зіграно' : 'Ще не зіграно';
+            if (game.completed) card.classList.add('played');
+        } else {
+            p.textContent = `${game.minPlayers}–${game.maxPlayers} гравців · ${game.genre}`;
+            card.dataset.players = `${game.minPlayers}-${game.maxPlayers}`;
+            if (fitsPlayers(game, 4)) card.classList.add('fits');
+        }
+
         card.append(title, p);
-        card.dataset.players = `${game.minPlayers}-${game.maxPlayers}`;
-        if (fitsPlayers(game, 4)) card.classList.add('fits');
-        gamesListContainer.append(card);
+        container.append(card);
     });
-    const gamesCount = document.querySelector('#games-count');
     gamesCount.textContent = `Ігор у списку: ${games.length}`;
 }
 // Перевірка на те: чи гра розрахована на n гравців. True, якщо n у діапазоні min-max

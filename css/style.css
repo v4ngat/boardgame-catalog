@@ -181,4 +181,12 @@ background-color: #5D3FD3;
         max-width: 1200px;
         padding: 0 2rem;
     }
+    .game-card.played {
+        border-left-color: #5D3FD3;
+    }
+
+    .filters-form button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
 }
