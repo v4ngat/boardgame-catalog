@@ -166,14 +166,16 @@ async function migrateFromLocalStorage() {
 
 // КП10: обрано будо Vue 3, бо він підключається одним тегом <script> без збірки,
 // а шаблон списку можна написати прямо в index.html звичайним HTML
+// КП12: для варіанта 4 обрано CSS-анімацію: «гра дня» пульсує через @keyframes, а фільтр плавно ховає й показує картки
 // GameCard: картка однієї гри, дані отримує лише через props, без глобальних змінних
 const GameCard = {
-    props: ['title', 'minPlayers', 'maxPlayers', 'genre', 'played'],
+    props: ['title', 'minPlayers', 'maxPlayers', 'genre', 'played', 'featured'],
     emits: ['filter', 'toggle', 'remove'],
     template: `
-            <article class="game-card" :class="{ played }">
+                        <article class="game-card" :class="{ played, featured }">
             <h3>{{ title }}</h3>
             <span class="players-badge">{{ minPlayers }}–{{ maxPlayers }} гравців</span>
+            <span v-if="featured" class="featured-badge">Гра дня</span>
             <p>Жанр: <button type="button" class="genre-tag" @click="$emit('filter', genre)">{{ genre }}</button></p>
             <p>
                 <button type="button" class="genre-tag" @click="$emit('toggle')">{{ played ? 'Вже зіграно' : 'Ще не зіграно' }}</button>
@@ -190,7 +192,8 @@ const catalog = Vue.createApp({
             games: [],
             genre: '',
             players: 0,
-            dbError: ''
+            dbError: '',
+            animationPaused: false
         };
     },
     computed: {
@@ -199,6 +202,15 @@ const catalog = Vue.createApp({
             return this.games.filter(game =>
                 (!this.genre || game.genre === this.genre)
                 && (!this.players || fitsPlayers(game, this.players)));
+        },
+        // гра дня: береться з ігор, у які ще не грали (якщо таких немає, то з усіх), за номером дня від 1970 року,
+        // тому щодня інша і перераховується сама, коли список у IndexedDB змінюється
+        gameOfDayId() {
+            const notPlayed = this.games.filter(game => !game.played);
+            const pool = notPlayed.length ? notPlayed : this.games;
+            if (pool.length === 0) return null;
+            const day = Math.floor(Date.now() / 86400000);
+            return pool[day % pool.length].id;
         }
     },
     methods: {

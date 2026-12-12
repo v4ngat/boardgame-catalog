@@ -202,3 +202,42 @@ background-color: #5D3FD3;
         cursor: not-allowed;
     }
 }
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+}
+.game-card.featured {
+    border-left-color: #FFD700;
+    animation: pulse 1.6s ease-in-out infinite;
+}
+.featured-badge {
+    display: inline-block;
+    background-color: #5D3FD3;
+    color: white;
+    font-weight: bold;
+    font-size: 0.875rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    margin: 0 0 0.5rem 0.5rem;
+}
+.cards-enter-active,
+.cards-leave-active {
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.cards-enter-from,
+.cards-leave-to {
+    opacity: 0;
+    transform: translateY(12px);
+}
+.animation-paused .game-card.featured {
+    animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+    .game-card.featured {
+        animation: none;
+    }
+    .cards-enter-active,
+    .cards-leave-active {
+        transition: none;
+    }
+}

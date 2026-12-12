@@ -83,13 +83,14 @@
     <p>Ігор у списку: {{ visibleGames.length }}</p>
     <p v-if="dbError" class="error-text">{{ dbError }}</p>
     <p v-if="genre">Обраний жанр: {{ genre }} <button type="button" class="genre-tag" @click="genre = ''">Усі жанри</button></p>
-    <div class="cards">
+    <p><button type="button" class="genre-tag" @click="animationPaused = !animationPaused">{{ animationPaused ? 'Увімкнути анімацію' : 'Зупинити анімацію' }}</button></p>
+    <transition-group name="cards" tag="div" class="cards" :class="{ 'animation-paused': animationPaused }">
         <game-card v-for="game in visibleGames" :key="game.id"
                    :title="game.title" :min-players="game.minPlayers"
                    :max-players="game.maxPlayers" :genre="game.genre" :played="game.played"
                    @filter="filterByGenre" @toggle="togglePlayed(game)"
-                   @remove="removeGame(game.id)"></game-card>
-    </div>
+                   @remove="removeGame(game.id)" :featured="game.id === gameOfDayId"></game-card>
+        </transition-group>
 </section>
 <section id="api-games" class="catalog-section">
     <h2>Ігри з API</h2>
