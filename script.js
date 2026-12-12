@@ -1,11 +1,11 @@
 console.log('script.js підключено') // перевірка підключення до сторінки
-// Даний нам масив ігор який має title (назву), мінімальну та максимальну кількість гравців (minPlayers та maxPlayers - відповідно)
+// Модель гри: id (унікальний ключ), title (назва), minPlayers і maxPlayers (кількість гравців), genre (жанр), played (чи вже зіграно)
 const games = [
-    { title: 'Аліас', minPlayers: 4, maxPlayers: 16, genre: 'Сімейна' },
-    { title: 'Магія слів', minPlayers: 2, maxPlayers: 4, genre: 'Дитяча' },
-    { title: 'Зона. Таємниці Чорнобиля', minPlayers: 1, maxPlayers: 4, genre: 'Пригодницька' },
-    { title: 'Кодові імена: Гра слів', minPlayers: 2, maxPlayers: 8, genre: 'Для вечірок' },
-    { title: 'Острів котів', minPlayers: 1, maxPlayers: 4, genre: 'Стратегія' }];
+    { id: 1, title: 'Аліас', minPlayers: 4, maxPlayers: 16, genre: 'Сімейна', played: false },
+    { id: 2, title: 'Магія слів', minPlayers: 2, maxPlayers: 4, genre: 'Дитяча', played: false },
+    { id: 3, title: 'Зона. Таємниці Чорнобиля', minPlayers: 1, maxPlayers: 4, genre: 'Пригодницька', played: false },
+    { id: 4, title: 'Кодові імена: Гра слів', minPlayers: 2, maxPlayers: 8, genre: 'Для вечірок', played: false },
+    { id: 5, title: 'Острів котів', minPlayers: 1, maxPlayers: 4, genre: 'Стратегія', played: false }];
 // рендер ігор, отриманих через API. Локальний список тепер рендерить компонент GameCard (Vue, кінець файлу)
 function renderGames(games, container, gamesCount) {
     container.innerHTML = '';
@@ -81,26 +81,104 @@ addForm.addEventListener('submit', event => {
     event.preventDefault();
     if (!checkPlayersRange()) return;
     const newGame = {
+        id: Date.now(),
         title: titleInput.value.trim(),
         minPlayers: Number(minInput.value),
         maxPlayers: Number(maxInput.value),
         genre: genreSelect.value,
+        played: false,
     };
-    catalog.games.push({ ...newGame, id: Date.now() });
+    catalog.addGame(newGame);
     addForm.reset();
 });
+// читає ігри з localStorage; null, якщо даних ще немає або рядок пошкоджений
+function loadFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem('boardgames');
+        return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return null;
+    }
+}
+
+// Схема IndexedDB: база BoardgameCatalog, версія 1, одне сховище games, keyPath id (той самий id, що в моделі гри)
+
+// відкриває базу; при першому відкритті (onupgradeneeded) створює сховище games
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open('BoardgameCatalog', 1);
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains('games')) {
+                db.createObjectStore('games', { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+// додає гру; put, а не add, бо put не падає, якщо запис з таким id уже є
+async function addItem(item) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('games', 'readwrite');
+        tx.objectStore('games').put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+// оновлює гру: той самий put з наявним id перезаписує запис, а не створює дублікат
+function updateItem(item) {
+    return addItem(item);
+}
+// читає всі ігри зі сховища
+async function getAllItems() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('games', 'readonly');
+        const request = tx.objectStore('games').getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+// видаляє гру за id
+async function deleteItem(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('games', 'readwrite');
+        tx.objectStore('games').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+// одноразова міграція: якщо сховище порожнє, переносимо ігри з localStorage (або стартовий масив games)
+async function migrateFromLocalStorage() {
+    if (localStorage.getItem('gamesMigrated')) return;
+    const stored = await getAllItems();
+    if (stored.length === 0) {
+        for (const game of loadFromLocalStorage() ?? games) {
+            await addItem(game);
+        }
+    }
+    localStorage.setItem('gamesMigrated', 'true');
+}
+
 // КП10: обрано будо Vue 3, бо він підключається одним тегом <script> без збірки,
 // а шаблон списку можна написати прямо в index.html звичайним HTML
-
 // GameCard: картка однієї гри, дані отримує лише через props, без глобальних змінних
 const GameCard = {
-    props: ['title', 'minPlayers', 'maxPlayers', 'genre'],
-    emits: ['filter'],
+    props: ['title', 'minPlayers', 'maxPlayers', 'genre', 'played'],
+    emits: ['filter', 'toggle', 'remove'],
     template: `
-        <article class="game-card">
+            <article class="game-card" :class="{ played }">
             <h3>{{ title }}</h3>
             <span class="players-badge">{{ minPlayers }}–{{ maxPlayers }} гравців</span>
             <p>Жанр: <button type="button" class="genre-tag" @click="$emit('filter', genre)">{{ genre }}</button></p>
+            <p>
+                <button type="button" class="genre-tag" @click="$emit('toggle')">{{ played ? 'Вже зіграно' : 'Ще не зіграно' }}</button>
+                <button type="button" class="genre-tag" @click="$emit('remove')">Видалити</button>
+            </p>
         </article>`
 };
 
@@ -108,10 +186,11 @@ const catalog = Vue.createApp({
     components: { GameCard },
     data() {
         return {
-            // стартові ігри беремо з масиву games (КП6), id потрібен для :key
-            games: games.map((game, i) => ({ ...game, id: i + 1 })),
+            // ігри завантажуються з IndexedDB у mounted()
+            games: [],
             genre: '',
-            players: 0
+            players: 0,
+            dbError: ''
         };
     },
     computed: {
@@ -126,6 +205,30 @@ const catalog = Vue.createApp({
         // подія filter від GameCard: запам'ятовуємо жанр
         filterByGenre(genre) {
             this.genre = genre;
+        },
+        // виконує операцію з IndexedDB і після неї заново читає список
+        async run(action) {
+            try {
+                await action();
+                this.games = await getAllItems();
+            } catch (error) {
+                this.dbError = 'Не вдалося відкрити збережені ігри. Можливо, браузер працює в режимі приватного перегляду.';
+                console.error(error);
+            }
+        },
+        addGame(game) {
+            return this.run(() => addItem(game));
+        },
+        // «зіграно»: put з тим самим id оновлює наявний запис
+        togglePlayed(game) {
+            return this.run(() => updateItem({ ...game, played: !game.played }));
+        },
+        removeGame(id) {
+            return this.run(() => deleteItem(id));
         }
+    },
+    // при старті: міграція з localStorage і перше читання з IndexedDB
+    mounted() {
+        this.run(migrateFromLocalStorage);
     }
 }).mount('#games');

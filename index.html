@@ -81,12 +81,14 @@
 <section id="games" class="catalog-section">
     <h2>Ігри</h2>
     <p>Ігор у списку: {{ visibleGames.length }}</p>
+    <p v-if="dbError" class="error-text">{{ dbError }}</p>
     <p v-if="genre">Обраний жанр: {{ genre }} <button type="button" class="genre-tag" @click="genre = ''">Усі жанри</button></p>
     <div class="cards">
         <game-card v-for="game in visibleGames" :key="game.id"
                    :title="game.title" :min-players="game.minPlayers"
-                   :max-players="game.maxPlayers" :genre="game.genre"
-                   @filter="filterByGenre"></game-card>
+                   :max-players="game.maxPlayers" :genre="game.genre" :played="game.played"
+                   @filter="filterByGenre" @toggle="togglePlayed(game)"
+                   @remove="removeGame(game.id)"></game-card>
     </div>
 </section>
 <section id="api-games" class="catalog-section">
