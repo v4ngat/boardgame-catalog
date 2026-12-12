@@ -129,6 +129,18 @@ background-color: #5D3FD3;
     border-radius: 999px;
     margin-bottom: 1rem;
 }
+.genre-tag {
+    background: none;
+    border: 1px dashed #5D3FD3;
+    border-radius: 999px;
+    padding: 0.125rem 0.625rem;
+    color: #5D3FD3;
+    font: inherit;
+    cursor: pointer;
+}
+.genre-tag:hover {
+    background-color: #E6E6FA;
+}
 .card-cover {
     height: 200px;
     width: 200px;
