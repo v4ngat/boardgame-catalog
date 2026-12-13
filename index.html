@@ -17,11 +17,8 @@
 <header class="site-header">
     <h1>Каталог настільних ігор</h1>
     <nav class="site-nav">
-        <a href="#family">Для Сім'ї</a>
-        <a href="#children">Для дітей</a>
-        <a href="#adults">Для дорослих 18+</a>
-        <a href="#party">Для вечірок</a>
-        <a href="#new">Новинки</a>
+        <a href="#/" data-link>Усі ігри</a>
+        <a href="#/owned" data-link>Моя колекція</a>
     </nav>
 </header>
 <main class="site-main">
@@ -79,18 +76,34 @@
         </form>
     </section>
 <section id="games" class="catalog-section">
-    <h2>Ігри</h2>
-    <p>Ігор у списку: {{ visibleGames.length }}</p>
+    <h2>{{ page.view === 'owned' ? 'Моя колекція' : 'Ігри' }}</h2>
     <p v-if="dbError" class="error-text">{{ dbError }}</p>
-    <p v-if="genre">Обраний жанр: {{ genre }} <button type="button" class="genre-tag" @click="genre = ''">Усі жанри</button></p>
-    <p><button type="button" class="genre-tag" @click="animationPaused = !animationPaused">{{ animationPaused ? 'Увімкнути анімацію' : 'Зупинити анімацію' }}</button></p>
-    <transition-group name="cards" tag="div" class="cards" :class="{ 'animation-paused': animationPaused }">
-        <game-card v-for="game in visibleGames" :key="game.id"
-                   :title="game.title" :min-players="game.minPlayers"
-                   :max-players="game.maxPlayers" :genre="game.genre" :played="game.played"
-                   @filter="filterByGenre" @toggle="togglePlayed(game)"
-                   @remove="removeGame(game.id)" :featured="game.id === gameOfDayId"></game-card>
+    <!-- секція #games - контейнер SPA, сюда рендеряться усі сторінки -->
+    <template v-if="page.view === 'list' || page.view === 'owned'">
+        <p>Ігор у списку: {{ pageGames.length}}</p>
+        <p v-if="genre">Обраний жанр: {{ genre }} <button type="button" class="genre-tag" @click="genre = ''">Усі жанри</button></p>
+        <p><button type="button" class="genre-tag" @click="animationPaused = !animationPaused">{{ animationPaused ? 'Увімкнути анімацію' : 'Зупинити анімацію' }}</button></p>
+        <transition-group name="cards" tag="div" class="cards" :class="{ 'animation-paused': animationPaused }">
+            <game-card v-for="game in pageGames" :key="game.id" :id="game.id"
+                       :title="game.title" :min-players="game.minPlayers"
+                       :max-players="game.maxPlayers" :genre="game.genre" :played="game.played"
+                       @filter="filterByGenre" @toggle="togglePlayed(game)"
+                       @remove="removeGame(game.id)" :featured="game.id === gameOfDayId"></game-card>
         </transition-group>
+    </template>
+    <div v-if="page.view === 'details' && currentGame">
+        <p><a href="#/" data-link>← До списку ігор</a></p>
+        <game-card :id="currentGame.id" :title="currentGame.title" :min-players="currentGame.minPlayers"
+                   :max-players="currentGame.maxPlayers" :genre="currentGame.genre" :played="currentGame.played"
+                   @toggle="togglePlayed(currentGame)" @remove="removeGame(currentGame.id)"></game-card>
+        <p>Тривалість партії: {{ currentGame.duration ? currentGame.duration + ' хв' : 'не вказано' }}</p>
+        <p>У колекції: {{ currentGame.owned ? 'так' : 'ні' }}
+            <button type="button" class="genre-tag" @click="toggleOwned(currentGame)">{{ currentGame.owned ? 'Прибрати з колекції' : 'Додати в колекцію' }}</button></p>
+    </div>
+    <div v-if="page.view === 'notFound' || (page.view === 'details' && games.length && !currentGame)">
+        <p>Сторінку не знайдено.</p>
+        <p><a href="#/" data-link>На головну</a></p>
+    </div>
 </section>
 <section id="api-games" class="catalog-section">
     <h2>Ігри з API</h2>

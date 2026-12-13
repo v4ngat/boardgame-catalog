@@ -1,11 +1,12 @@
 console.log('script.js підключено') // перевірка підключення до сторінки
-// Модель гри: id (унікальний ключ), title (назва), minPlayers і maxPlayers (кількість гравців), genre (жанр), played (чи вже зіграно)
+// Модель гри: id (унікальний ключ), title (назва), minPlayers і maxPlayers (кількість гравців), genre (жанр), played (чи вже зіграно),
+// duration (тривалість партії, хв) і owned (чи є гра в колекції) - потрібні для маршрутів /games/:id і /owned
 const games = [
-    { id: 1, title: 'Аліас', minPlayers: 4, maxPlayers: 16, genre: 'Сімейна', played: false },
-    { id: 2, title: 'Магія слів', minPlayers: 2, maxPlayers: 4, genre: 'Дитяча', played: false },
-    { id: 3, title: 'Зона. Таємниці Чорнобиля', minPlayers: 1, maxPlayers: 4, genre: 'Пригодницька', played: false },
-    { id: 4, title: 'Кодові імена: Гра слів', minPlayers: 2, maxPlayers: 8, genre: 'Для вечірок', played: false },
-    { id: 5, title: 'Острів котів', minPlayers: 1, maxPlayers: 4, genre: 'Стратегія', played: false }];
+    { id: 1, title: 'Аліас', minPlayers: 4, maxPlayers: 16, genre: 'Сімейна', played: false, duration: 45, owned: true },
+    { id: 2, title: 'Магія слів', minPlayers: 2, maxPlayers: 4, genre: 'Дитяча', played: false, duration: 30, owned: false },
+    { id: 3, title: 'Зона. Таємниці Чорнобиля', minPlayers: 1, maxPlayers: 4, genre: 'Пригодницька', played: false, duration: 120, owned: false },
+    { id: 4, title: 'Кодові імена: Гра слів', minPlayers: 2, maxPlayers: 8, genre: 'Для вечірок', played: false, duration: 15, owned: true },
+    { id: 5, title: 'Острів котів', minPlayers: 1, maxPlayers: 4, genre: 'Стратегія', played: false, duration: 75, owned: true }];
 // рендер ігор, отриманих через API. Локальний список тепер рендерить компонент GameCard (Vue, кінець файлу)
 function renderGames(games, container, gamesCount) {
     container.innerHTML = '';
@@ -167,13 +168,14 @@ async function migrateFromLocalStorage() {
 // КП10: обрано будо Vue 3, бо він підключається одним тегом <script> без збірки,
 // а шаблон списку можна написати прямо в index.html звичайним HTML
 // КП12: для варіанта 4 обрано CSS-анімацію: «гра дня» пульсує через @keyframes, а фільтр плавно ховає й показує картки
+// КП13: обрано hash-роутинг (location.hash і подія hashchange): працює без налаштування сервера, а F5 на будь-якому маршруті нічого не ламає
 // GameCard: картка однієї гри, дані отримує лише через props, без глобальних змінних
 const GameCard = {
-    props: ['title', 'minPlayers', 'maxPlayers', 'genre', 'played', 'featured'],
+    props: ['id', 'title', 'minPlayers', 'maxPlayers', 'genre', 'played', 'featured'],
     emits: ['filter', 'toggle', 'remove'],
     template: `
-                        <article class="game-card" :class="{ played, featured }">
-            <h3>{{ title }}</h3>
+            <article class="game-card" :class="{ played, featured }">
+            <h3><a :href="'#/games/' + id" data-link>{{ title }}</a></h3>
             <span class="players-badge">{{ minPlayers }}–{{ maxPlayers }} гравців</span>
             <span v-if="featured" class="featured-badge">Гра дня</span>
             <p>Жанр: <button type="button" class="genre-tag" @click="$emit('filter', genre)">{{ genre }}</button></p>
@@ -193,7 +195,9 @@ const catalog = Vue.createApp({
             genre: '',
             players: 0,
             dbError: '',
-            animationPaused: false
+            animationPaused: false,
+            // поточна сторінка SPA назва view і параметри маршруту (їх заповнює роутер у кінці файлу)
+            page: { view: 'list', params: {} }
         };
     },
     computed: {
@@ -202,6 +206,16 @@ const catalog = Vue.createApp({
             return this.games.filter(game =>
                 (!this.genre || game.genre === this.genre)
                 && (!this.players || fitsPlayers(game, this.players)));
+        },
+        // список для поточної сторінки: на /owned лише ігри з колекції
+        pageGames() {
+            return this.page.view === 'owned'
+                ? this.visibleGames.filter(game => game.owned)
+                : this.visibleGames;
+        },
+        // гра для сторінки /games/:id: id у хеші - рядок, а в IndexedDB - число
+        currentGame() {
+            return this.games.find(game => game.id === Number(this.page.params.id));
         },
         // гра дня: береться з ігор, у які ще не грали (якщо таких немає, то з усіх), за номером дня від 1970 року,
         // тому щодня інша і перераховується сама, коли список у IndexedDB змінюється
@@ -235,6 +249,10 @@ const catalog = Vue.createApp({
         togglePlayed(game) {
             return this.run(() => updateItem({ ...game, played: !game.played }));
         },
+        // у колекції на сторінці деталей: так само put з тим самим id
+        toggleOwned(game) {
+            return this.run(() => updateItem({ ...game, owned: !game.owned }));
+        },
         removeGame(id) {
             return this.run(() => deleteItem(id));
         }
@@ -244,3 +262,46 @@ const catalog = Vue.createApp({
         this.run(migrateFromLocalStorage);
     }
 }).mount('#games');
+// таблиця маршрутів SPA: шлях після # -> назва view, яку показує шаблон у секції #games
+const routes = [
+    { path: '/', view: 'list' },
+    { path: '/games/:id', view: 'details' },
+    { path: '/owned', view: 'owned' },
+];
+// порівнює шлях з кожним патерном по сегментах; сегмент :id потрапляє в params
+function matchRoute(path) {
+    const pathParts = path.split('/').filter(Boolean);
+    for (const route of routes) {
+        const routeParts = route.path.split('/').filter(Boolean);
+        if (routeParts.length !== pathParts.length) continue;
+        const params = {};
+        const isMatch = routeParts.every((part, i) => {
+            if (part.startsWith(':')) {
+                params[part.slice(1)] = pathParts[i];
+                return true;
+            }
+            return part === pathParts[i];
+        });
+        if (isMatch) return { view: route.view, params };
+    }
+    return null;
+}
+// читає шлях із хеша і перемикає сторінку у Vue; v-if у шаблоні сам прибирає стару сторінку і малює нову через GameCard
+function render() {
+    const path = location.hash.slice(1) || '/';
+    catalog.page = matchRoute(path) ?? { view: 'notFound', params: {} };
+}
+// клієнтська навігація: змінюємо лише хеш, тому браузер не завантажує новий документ
+function navigate(path) {
+    location.hash = path;
+}
+// не посилання з дата лінк, а виклик navigate(0
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-link]');
+    if (!link) return;
+    event.preventDefault();
+    navigate(link.getAttribute('href').slice(1));
+});
+// *назад* / *вперед* і будь-яка зміна хеша перемальовують сторінку
+window.addEventListener('hashchange', render);
+render();

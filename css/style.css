@@ -111,6 +111,10 @@ background-color: #5D3FD3;
     color: #5D3FD3;
     margin: 0 0 0.5rem;
 }
+.game-card h3 a {
+    color: inherit;
+    text-decoration: none;
+}
 .game-card:hover h3 {
     text-decoration: underline wavy #FFC107;
     text-decoration-thickness: 3px;
