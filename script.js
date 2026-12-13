@@ -9,7 +9,7 @@ const games = [
     { id: 5, title: 'Острів котів', minPlayers: 1, maxPlayers: 4, genre: 'Стратегія', played: false, duration: 75, owned: true }];
 // рендер ігор, отриманих через API. Локальний список тепер рендерить компонент GameCard (Vue, кінець файлу)
 function renderGames(games, container, gamesCount) {
-    container.innerHTML = '';
+    container.replaceChildren(); // очищення віл innerHTML; назви з API нижче вставляються лише через textContent
     games.forEach(game => {
         const card = document.createElement('article');
         card.classList.add('game-card');
@@ -173,6 +173,7 @@ async function migrateFromLocalStorage() {
 const GameCard = {
     props: ['id', 'title', 'minPlayers', 'maxPlayers', 'genre', 'played', 'featured'],
     emits: ['filter', 'toggle', 'remove'],
+    // КП15: title виводимо тільки через {{ }} (Vue ставить його як textContent), без v-html: назву гри вводить користувач
     template: `
             <article class="game-card" :class="{ played, featured }">
             <h3><a :href="'#/games/' + id" data-link>{{ title }}</a></h3>
