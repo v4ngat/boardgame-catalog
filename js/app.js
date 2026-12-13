@@ -1,11 +1,11 @@
-const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=1';
+const API_URL = '/api/games';
 const apiGamesList = document.querySelector('#api-games-list');
 const apiGamesCount = document.querySelector('#api-games-count');
 const apiLoading = document.querySelector('#api-loading');
 const apiError = document.querySelector('#api-error');
 const refreshButton = document.querySelector('#refresh-games');
 
-// завантаження ігор з API https://jsonplaceholder.typicode.com/
+// завантаження ігор з власного сервера (server/server.js, КП14) замість jsonplaceholder
 async function loadData() {
     apiLoading.hidden = false;
     apiError.textContent = '';
